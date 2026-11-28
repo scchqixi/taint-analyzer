@@ -8,7 +8,9 @@ import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.printer.YamlPrinter;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public class Main {
@@ -74,20 +76,30 @@ public class Main {
         // verify: expect [name, query]
         System.out.println("Tainted variables: " + tainted);
 
+        // store findings as objects
+        List<Finding> findings = new ArrayList<>();
+
         // check each call's arguments against tainted
         for (MethodCallExpr call : cu.findAll(MethodCallExpr.class)) {
             for (Expression arg : call.getArguments()) {
+
                 // skip the argument if it is not a plain variable name
                 if (!arg.isNameExpr()) continue;
 
                 // get the variable's name as a String
                 String argName = arg.asNameExpr().getNameAsString();
 
-                // if tainted contains that name, print a warning
+                // record a finding if the variable is tainted
                 if (tainted.contains(argName)) {
-                    System.out.println("Tainted variable '" + argName + "' passed to " + fullName(call));
+                    int line = call.getRange().isPresent() ? call.getRange().get().begin.line : -1;
+                    findings.add(new Finding(argName, fullName(call), line));
                 }
             }
+        }
+
+        // print every finding
+        for (Finding f : findings) {
+            System.out.println(f);
         }
 
         // Print the whole tree as YAML
