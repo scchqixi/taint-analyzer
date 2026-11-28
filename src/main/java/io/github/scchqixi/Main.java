@@ -6,6 +6,7 @@ import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.MethodCallExpr;
+import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.printer.YamlPrinter;
 import java.util.HashSet;
 import java.util.Set;
@@ -34,7 +35,7 @@ public class Main {
                         String query = "SELECT * FROM users WHERE name = '" + name + "'";
                         if (name != null) {
                             System.out.println(name);
-                            statement.executeQuery(name);
+                            statement.executeQuery(query);
                         }
                     }
                 }
@@ -46,7 +47,7 @@ public class Main {
         // track names of variables that are tainted (untrusted data)
         Set<String> tainted = new HashSet<>();
 
-        // find variables that receive data from a source
+        // find tainted variables: direct sources first, then spread
         for (VariableDeclarator var : cu.findAll(VariableDeclarator.class)) {
 
             // skip variables with no initial value
@@ -55,19 +56,22 @@ public class Main {
             // get the value on the right side of the =
             Expression init = var.getInitializer().get();
 
-            // skip values that are not method calls
-            if (!init.isMethodCallExpr()) continue;
-
-            // convert the value to a method call
-            MethodCallExpr call = init.asMethodCallExpr();
-
-            // mark the variable as tainted if the call is a known source
-            if (fullName(call).equals("request.getParameter")) {
+            // mark the variable as tainted if the value is a known source
+            if (init.isMethodCallExpr() && fullName(init.asMethodCallExpr()).equals("request.getParameter")) {
                 tainted.add(var.getNameAsString());
+                continue;
+            }
+
+            // otherwise mark it as tainted if the value uses a tainted variable
+            for (NameExpr used : init.findAll(NameExpr.class)) {
+                if (tainted.contains(used.getNameAsString())) {
+                    tainted.add(var.getNameAsString());
+                    break;
+                }
             }
         }
 
-        // verify: expect [name]
+        // verify: expect [name, query]
         System.out.println("Tainted variables: " + tainted);
 
         // check each call's arguments against tainted
