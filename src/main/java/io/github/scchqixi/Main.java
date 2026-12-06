@@ -23,7 +23,7 @@ public class Main {
                 """;
 
         // run the analyzer
-        Analyzer analyzer = new Analyzer();
+        Analyzer analyzer = new Analyzer(new Rules());
         List<Finding> findings = analyzer.analyze(code);
 
         // print every finding

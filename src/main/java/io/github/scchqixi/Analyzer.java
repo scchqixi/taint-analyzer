@@ -14,6 +14,13 @@ import java.util.Set;
 
 public class Analyzer {
 
+    // the rules that say what counts as a source or a sink
+    private Rules rules;
+
+    // store the rules this analyzer will use
+    public Analyzer(Rules rules){
+        this.rules = rules;
+    }
 
     // return the scope and name joined by a dot, or just the name if there is no scope.
     private static String fullName(MethodCallExpr call) {
@@ -44,7 +51,7 @@ public class Analyzer {
             Expression init = var.getInitializer().get();
 
             // mark the variable as tainted if the value is a known source
-            if (init.isMethodCallExpr() && fullName(init.asMethodCallExpr()).equals("request.getParameter")) {
+            if (init.isMethodCallExpr() && rules.isSource(fullName(init.asMethodCallExpr()))) {
                 tainted.add(var.getNameAsString());
                 continue;
             }
@@ -72,7 +79,7 @@ public class Analyzer {
                 String argName = arg.asNameExpr().getNameAsString();
 
                 // record a finding if the variable is tainted
-                if (tainted.contains(argName)) {
+                if (tainted.contains(argName) && rules.isSink(fullName(call))) {
                     int line = call.getRange().isPresent() ? call.getRange().get().begin.line : -1;
                     findings.add(new Finding(argName, fullName(call), line));
                 }
