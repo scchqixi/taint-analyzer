@@ -1,6 +1,5 @@
 package io.github.scchqixi;
 
-// Imports: the classes from JavaParser and Java used below
 import java.util.List;
 
 public class Main {

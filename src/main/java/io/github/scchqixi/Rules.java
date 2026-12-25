@@ -23,12 +23,12 @@ public class Rules {
         sinks.add("statement.executeQuery");
     }
 
-    // return true if the method name is a known source;
+    // return true if the method name is a known source
     public boolean isSource(String name){
         return sources.contains(name);
     }
 
-    // return true if the method name is a known sink;
+    // return true if the method name is a known sink
     public boolean isSink(String name){
         return sinks.contains(name);
     }
